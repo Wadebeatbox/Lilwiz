@@ -72,7 +72,7 @@ function hull(n){const c=$("hull"),w=Math.ceil(innerWidth/2),h=Math.ceil(innerHe
   let s=11;const rnd=()=>(s=s*16807%2147483647)/2147483647;hullStars=[];for(let i=0;i<w*h/750;i++)hullStars.push([7+rnd()*(w-14)|0,20+rnd()*(h-40)|0,rnd()*12|0]);hullDots=[];const edge=y=>4+Math.max(0,19-(y-3),19-(h-4-y));const wide=innerWidth>innerHeight&&innerHeight<=540;if(!wide)for(let y=9;y<top-4;y+=10)hullDots.push(edge(y)+2,y);if(!wide)for(let y=nav+3;y<h-10;y+=10)hullDots.push(edge(y+4)+2,y)}
  g.drawImage(hullBase,0,0);for(const[x,y,p]of hullStars){const k=(n+p)%12;g.fillStyle=k===0?"#8e8e89":"#3c3c3a";g.fillRect(x,y,1,1)}const m=hullDots.length/2;for(let i=0;i<m;i++){const x=hullDots[i*2],y=hullDots[i*2+1],hot=(n>>1)%(m+3)===i,d=(a,col)=>{g.fillStyle=col;g.fillRect(a+1,y,3,5);g.fillRect(a,y+1,5,3)};d(x,hot?"#8e8e89":"#2e2e2c");d(w-x-5,hot?"#a8681a":"#3d2a12")}}
 </script>
-<script src="claude.js"></script>
+<script src="scan.js"></script><script src="claude.js"></script>
 <script src="talk.js"></script>
 </body>
 </html>
