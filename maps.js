@@ -23,18 +23,19 @@ function make(c){const m={c,moved:false,lon:0,y:0,k:2,full:false},W=720;let raf=
  // 放大鈕、縮小鈕、全螢幕
  const btn=(n,s,f)=>{const b=el("button");b.append(art(n));b.setAttribute("aria-label",s);b.onclick=e=>{e.stopPropagation();f()};return b};
  const zoom=(f,x=W/2,y=H()/2)=>{const a=m.lon+(x-W/2)/m.k,b=m.y-(y-H()/2)/m.k;m.k*=f;fix();m.lon=a-(x-W/2)/m.k;m.y=b+(y-H()/2)/m.k;m.touch()};m.zoom=zoom;
- m.grow=on=>{m.full=on;m.box.classList.toggle("full",on);document.body.classList.toggle("mapfull",on);m.paint();if(m.opt.rest)m.opt.rest()};
- function wrap(){if(m.pane){if(m.opt.ctl&&m.opt.ctl.parentNode!==m.box)m.box.append(m.opt.ctl);return}if(!c.parentNode)return;const d=el("div","mapbox"),p=el("div","pane"),r=el("div","tools");c.replaceWith(d);p.append(c,r);d.append(p);m.back=btn("返回","回到原來的位置",()=>{m.reset();m.ask();if(m.opt.rest)m.opt.rest()});m.back.hidden=!m.moved;r.append(btn("全螢幕","全螢幕",()=>m.grow(!m.full)),btn("加","放大",()=>zoom(1.7)),btn("減","縮小",()=>zoom(1/1.7)),m.back);m.box=d;m.pane=p;if(m.opt.ctl)d.append(m.opt.ctl)}
+ m.grow=on=>{m.full=on;if(m.shut){m.shut.hidden=!on;m.bigb.hidden=on}m.box.classList.toggle("full",on);whole();m.paint();if(m.opt.rest)m.opt.rest()};
+ function wrap(){if(m.pane){if(m.opt.ctl&&m.opt.ctl.parentNode!==m.box)m.box.append(m.opt.ctl);return}if(!c.parentNode)return;const d=el("div","mapbox"),p=el("div","pane"),r=el("div","tools");c.replaceWith(d);p.append(c,r);d.append(p);m.back=btn("返回","回到原來的位置",()=>{m.reset();m.ask();if(m.opt.rest)m.opt.rest()});m.back.hidden=!m.moved;const big=btn("全螢幕","全螢幕",()=>m.grow(true)),x=m.shut=btn("叉","關閉全螢幕",()=>m.grow(false));m.bigb=big;x.className="shut";x.hidden=!m.full;big.hidden=m.full;r.append(x,big,btn("加","放大",()=>{if(m.opt.big&&!m.full)m.grow(true);zoom(1.7)}),btn("減","縮小",()=>zoom(1/1.7)),m.back);m.box=d;m.pane=p;if(m.opt.ctl)d.append(m.opt.ctl)}
  // 手指：一指滑動、兩指放大、點兩下放大
  const P=new Map();let went=0,vx=0,vy=0,last=0,fly=0,tapAt=0,tx=0,ty=0;const at=e=>{const b=c.getBoundingClientRect();return[(e.clientX-b.left)/b.width*W,(e.clientY-b.top)/b.height*H()]};c.style.touchAction="none";c.style.width="100%";
  c.addEventListener("pointerdown",e=>{cancelAnimationFrame(fly);if(!P.size)went=0;P.set(e.pointerId,at(e));vx=vy=0;last=performance.now();try{c.setPointerCapture(e.pointerId)}catch(x){}});
  c.addEventListener("pointermove",e=>{const o=P.get(e.pointerId);if(!o)return;const n=at(e),dx=n[0]-o[0],dy=n[1]-o[1];if(P.size===1){went+=Math.hypot(dx,dy);if(went<12)return;P.set(e.pointerId,n);const t=performance.now(),s=Math.max(8,t-last);last=t;vx=vx*.6+dx/s*.4;vy=vy*.6+dy/s*.4;m.lon-=dx/m.k;m.y+=dy/m.k;fix();m.touch()}else if(P.size===2){went=99;const q=[...P.entries()].find(z=>z[0]!==e.pointerId)[1],f=Math.hypot(n[0]-q[0],n[1]-q[1])/Math.max(10,Math.hypot(o[0]-q[0],o[1]-q[1]));m.lon-=dx/2/m.k;m.y+=dy/2/m.k;P.set(e.pointerId,n);zoom(f,(n[0]+q[0])/2,(n[1]+q[1])/2)}});
  const up=e=>{if(!P.delete(e.pointerId)||P.size)return;if(went<12){const[x,y]=at(e),t=Date.now();if(e.type==="pointerup"){if(t-tapAt<320&&Math.hypot(x-tx,y-ty)<50){tapAt=0;zoom(2,x,y)}else{tapAt=t;tx=x;ty=y}}return}if(performance.now()-last>60)return;let t0=performance.now();const step=t=>{const d=Math.min(40,t-t0);t0=t;vx*=Math.pow(.996,d);vy*=Math.pow(.996,d);if(Math.hypot(vx,vy)<.03)return;m.lon-=vx*d/m.k;m.y+=vy*d/m.k;fix();m.touch();fly=requestAnimationFrame(step)};fly=requestAnimationFrame(step)};c.addEventListener("pointerup",up);c.addEventListener("pointercancel",up);
- c.addEventListener("click",e=>{if(went>=12){e.stopImmediatePropagation();went=0}},true);
+ // opt.big：小張的時候點一下就放大成全螢幕；opt.pick(x,y,地圖)：點到東西時回傳 true
+ c.addEventListener("click",e=>{if(went>=12){e.stopImmediatePropagation();went=0;return}const[x,y]=at(e);if(m.opt.pick&&m.opt.pick(x,y,m)){tapAt=0;return}if(m.opt.big&&!m.full){tapAt=0;m.grow(true)}},true);
  c.addEventListener("wheel",e=>{e.preventDefault();const[x,y]=at(e);zoom(Math.exp(-e.deltaY/400),x,y)},{passive:false});
- const fit=()=>{if(!c.isConnected){if(m.full){document.body.classList.remove("mapfull");m.full=false}return}if(m.full)m.paint()};addEventListener("resize",()=>setTimeout(fit,60));
+ const fit=()=>{if(!c.isConnected){if(m.full){m.full=false;whole()}return}if(m.full)m.paint()};addEventListener("resize",()=>setTimeout(fit,60));
  all.push(new WeakRef(m));return m}
-const all=[];window.mapSmall=()=>{for(const r of all){const m=r.deref();if(m&&m.full)m.grow(false)}};addEventListener("keydown",e=>{if(e.key==="Escape")mapSmall()});
+const all=[],whole=()=>document.body.classList.toggle("mapfull",all.some(r=>{const m=r.deref();return m&&m.full&&m.c.isConnected}));window.mapSmall=()=>{for(const r of all){const m=r.deref();if(m&&m.full)m.grow(false)}};addEventListener("keydown",e=>{if(e.key==="Escape")mapSmall()});
 
 // ---------- 圖磚 ----------
 const kept=new Map(),wake=new Set(),ping=()=>{for(const f of wake)f()};

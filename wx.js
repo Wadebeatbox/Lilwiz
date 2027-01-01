@@ -55,7 +55,7 @@ async function usual(){const n=city.n;if(normalCity===n||!window.normalOf)return
 
 // ---------- 雷達和雲圖 ----------
 function names(g){const v=g.view,used=[];g.ctx.font='24px "Cubic 11","PingFang TC",monospace';const put=(c,col)=>{const x=g.X(c.o),y=g.Y(c.a),w=g.ctx.measureText(c.n).width,b=x>600?[x-w-18,y-16,x+10,y+14]:[x-10,y-16,x+w+18,y+14];if(x<0||x>720||y<0||y>v.h||used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]))return;used.push(b);g.dot(c.o,c.a,col,c.n,c===city?6:4)};put(city,"#ffa028");for(const c of MINE)if(c!==city)put(c,"#ffe646");if(v.k>9)for(const c of CITIES)if(c!==city&&!MINE.includes(c))put(c,"#dcdcd6")}
-function drawMap(){if(!wsky)wsky=sky2(["rain","cloud","both"],"rain");const first=!wmap,tw=city.a>21&&city.a<25.5&&city.o>119&&city.o<122.5;wmap=map($("wmap"),tw?120.9:city.o,tw?23.7:city.a,tw?2.5:2.9,names,720,wsky);if(first){wsky.bind(wmap);wsky.fresh()}}
+function drawMap(){if(!wsky)wsky=sky2(["rain","cloud","both"],"rain");const first=!wmap,tw=city.a>21&&city.a<25.5&&city.o>119&&city.o<122.5;wmap=map($("wmap"),tw?120.9:city.o,tw?23.7:city.a,tw?2.5:2.9,names,720,Object.defineProperty(wsky,"big",{value:true}));if(first){wsky.bind(wmap);wsky.fresh()}}
 let ssky=null;
 function stormMap(one){if(!ssky)ssky=sky2(["none","cloud","rain","both"],"cloud");const l=one?[one]:S.filter(s=>s.now),first=!$("map").lw,m=map($("map"),one?one.o:city.o,one?one.a:city.a,one?18:28,g=>{g.dot(city.o,city.a,"#dcdcd6",city.n);for(const s of l){g.line(s.p.filter(p=>p[2]<=s.t),"#ffa028");g.line(s.p.filter(p=>p[2]>=s.t),"#ffe646",1);g.dot(s.o,s.a,"#ff5050",s.n)}},620,ssky);if(first)ssky.bind(m)}
 function freshMaps(){if(!$("p0").hidden){wsky.fresh();wsky.again()}if(!$("p2").hidden&&ssky){ssky.fresh();ssky.again()}}
