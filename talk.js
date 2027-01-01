@@ -45,6 +45,12 @@ $("type").onsubmit=e=>{e.preventDefault();const s=$("text").value;if(!aiKey()){k
 const shut=()=>{$("pop").hidden=true;$("box").replaceChildren()};$("px").onclick=shut;$("pop").onclick=e=>{if(e.target===$("pop"))shut()};
 function keys(done){$("ptitle").textContent="Claude 金鑰";$("box").replaceChildren(...keyForm(ok=>{shut();tell(ok?"金鑰存好了":"金鑰刪掉了");done(ok)}));$("pop").hidden=false}
 $("where").onclick=()=>keys(()=>{});
+// 電腦的「手機金鑰」QR 碼：金鑰在網址 # 後面，不會送到網站。先從網址列拿掉，再問要不要存
+function scanned(){const m=/^#k=(.*)$/.exec(location.hash);if(!m)return;history.replaceState(null,"",location.pathname);const s=m[1];$("ptitle").textContent="Claude 金鑰";
+ if(!/^sk-ant-[\w-]{20,}$/.test(s)){$("box").replaceChildren(el("p","bad","QR 碼裡的金鑰不完整，請在電腦重新貼一次再掃。"));$("pop").hidden=false;return}
+ const two=el("div","two"),ok=el("button","","存起來"),no=el("button","","不要"),n=el("p","bad");ok.onclick=()=>{put("aikey",s);if(aiKey()!==s){n.textContent="這個瀏覽器不能存東西（可能是私密瀏覽），金鑰沒有存起來";return}shut();tell("金鑰存好了")};no.onclick=shut;two.append(ok,no);
+ $("box").replaceChildren(el("p","","收到一把金鑰（最後四個字 "+s.slice(-4)+"），要存到這支手機嗎？"),el("p","small",(aiKey()&&aiKey()!==s?"會換掉原本存的那一把。":"")+"不是你自己剛剛在電腦做的 QR 碼，就按「不要」。"),two,n);$("pop").hidden=false}
+addEventListener("hashchange",scanned);
 
-langs();tell(aiKey()?"":"第一次用要先按右上角「金鑰」貼上 Claude 金鑰");
+langs();tell(aiKey()?"":"第一次用要先按右上角「金鑰」貼上 Claude 金鑰");scanned();
 let tick=0;hull(tick);setInterval(()=>{if(!document.hidden)hull(++tick)},400);addEventListener("resize",()=>hull(tick));document.addEventListener("touchstart",()=>{},{passive:true});
