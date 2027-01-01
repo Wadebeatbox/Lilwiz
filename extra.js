@@ -23,3 +23,7 @@ async function openAed(){const x=el("button","","關閉"),l=el("div","stack"),no
  note.textContent="離"+(me?"你的位置":city.n+"市中心附近的參考點")+"最近的 10 個。"+(me?"":"按「用我的位置找最近的」會更準。")+"有人沒有呼吸：先打 119，再請旁邊的人去拿 AED。位置只在手機裡計算，不會傳出去。";
  for(const[d,s]of AEDS.map(s=>[km(at.a,at.o,s[3],s[4]),s]).sort((p,q)=>p[0]-q[0]).slice(0,10)){const c=el("div","card");c.append(el("p","big",s[0]),el("p","small",(d<1?Math.round(d*1000)+" 公尺":d.toFixed(1)+" 公里")+"（直線）　"+s[1]),el("p","","放在："+(s[2]||"沒有寫")),link("用地圖帶路",`https://maps.apple.com/?daddr=${s[3]},${s[4]}`));c.lastChild.style.marginTop="8px";l.append(c)}l.append(el("p","small","來源：衛生福利部，"+AED_DATE+" 下載。晚上或假日，大樓可能沒開。"))}
 {const b=el("button","","找最近的 AED（電擊器）");b.onclick=openAed;$("gnote").after(b)}
+
+// 天氣頁最上面那塊左右滑，換前一個或後一個地區
+{const b=$("now");let x0=null,y0=0;b.style.touchAction="pan-y";b.addEventListener("pointerdown",e=>{x0=e.clientX;y0=e.clientY});addEventListener("pointerup",e=>{if(x0==null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5||MINE.length<2)return;const i=MINE.indexOf(city)+(dx<0?1:-1);go(MINE[(i+MINE.length)%MINE.length])});addEventListener("pointercancel",()=>{x0=null})}
+$("where").onclick=()=>openPlaces();
