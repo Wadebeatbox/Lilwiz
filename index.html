@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="LILWIZ">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'unsafe-inline';style-src 'unsafe-inline';img-src 'self' data:;manifest-src 'self';worker-src 'self';connect-src 'self' https://api.open-meteo.com https://www.seismicportal.eu https://earthquake.usgs.gov https://www.gdacs.org https://api.p2pquake.net">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'unsafe-inline';style-src 'unsafe-inline';img-src 'self' data: https://upload.wikimedia.org https://thumb.wikimedia.org;manifest-src 'self';worker-src 'self';connect-src 'self' https://api.open-meteo.com https://www.seismicportal.eu https://earthquake.usgs.gov https://www.gdacs.org https://api.p2pquake.net https://zh.wikipedia.org https://en.wikipedia.org">
 <style>
 :root{--back:#0b1a1e;--deep:#061114;--main:#28e6ff;--other:#ffa028;--ink:#eefcff;--mid:#1f8a98;--dim:#12424b;--water:#5cb8ff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -15,7 +15,7 @@ html,body{margin:0;height:100%;background:var(--back);color:var(--ink);font:700 
 body{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));gap:8px;max-width:640px;margin:auto}
 header{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}#clock{font-size:30px;line-height:1.1}#date{color:var(--main);font-size:14px}
 main{overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0}section{display:grid;gap:10px;align-content:start;padding-bottom:8px}[hidden]{display:none!important}
-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}nav button{min-height:52px;font-size:15px;padding:0 2px}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}nav button{min-height:52px;font-size:15px;padding:0 2px}
 h2{font-size:16px;margin:6px 0 0;color:var(--main);display:flex;gap:8px;align-items:center}h2::after{content:"";flex:1;height:2px;background:var(--dim)}p{margin:0}
 .card{background:var(--deep);border:3px solid var(--mid);border-color:var(--main) var(--dim) var(--dim) var(--main);padding:10px}.small{font-size:14px;color:var(--main)}.warm{color:var(--other)}.bad{color:#ff6a6a}.big{font-size:22px}
 #now{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}#now b{font-size:38px;line-height:1.1;display:block}canvas{display:block;image-rendering:pixelated}
@@ -28,6 +28,7 @@ select,input{font:inherit;width:100%;min-height:46px;color:var(--ink);background
 .row{width:100%;text-align:left;justify-items:start;align-content:center;padding:10px 14px;gap:2px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #pop{position:fixed;inset:0;background:#000c;display:grid;align-items:end;z-index:5}#box{background:var(--back);border:4px solid var(--main);padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:grid;gap:8px;max-height:92dvh;overflow-y:auto;width:100%;max-width:640px;margin:auto auto 0}
 #alarm{background:#be1e28;color:#fff;border:4px solid #ff8282;padding:10px;display:grid;gap:8px}
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:baseline}.row.planet{grid-template-columns:18px 4em 1fr auto;align-items:center;gap:10px}.planet i{width:14px;height:14px}.wiki{display:grid;gap:10px;font-weight:400;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -38,11 +39,12 @@ select,input{font:inherit;width:100%;min-height:46px;color:var(--ink);background
 <section id="p1" hidden><div id="tsu"></div><div class="two"><button data-m="near">附近</button><button data-m="world">全球</button></div><p class="small" id="qnote"></p><div id="quakes" style="display:grid;gap:6px"></div></section>
 <section id="p2" hidden><canvas id="map" class="card" style="padding:0;width:100%"></canvas><p class="small" id="snote"></p><div id="storms" style="display:grid;gap:6px"></div></section>
 <section id="p3" hidden><button id="gps">用我的位置找最近的</button><select id="kind" aria-label="災害種類"></select><p class="small" id="hnote"></p><div id="shel" style="display:grid;gap:8px"></div><h2>官方資訊</h2><div id="links" class="two"></div><h2>沒有網路時</h2><div class="card small" id="off"></div></section>
+<section id="p5" hidden></section>
 <section id="p4" hidden><h2>連到電腦</h2><p>翻譯、字幕、鏡頭、麥克風和遙控都要開著電腦，手機和電腦要在同一個 Wi-Fi。</p><button id="pc">打開電腦遙控</button><p class="small">電腦的網址（第一次要貼）：在電腦的設定 → 翻譯，麥克風選 iPhone，用相機掃出現的 QR 碼，打開後複製網址，貼到這裡。</p><input id="url" type="url" inputmode="url" autocomplete="off" placeholder="https://192.168…"><p class="small" id="pnote"></p><h2>這個網頁</h2><div class="card small" id="about"></div></section>
 </main>
 <nav id="nav"></nav>
 <div id="pop" hidden><div id="box" role="dialog" aria-modal="true"></div></div>
-<script src="cities.js"></script><script src="coast.js" defer></script><script src="shelters.js" defer></script>
+<script src="cities.js"></script><script src="coast.js" defer></script><script src="shelters.js" defer></script><script src="stars.js" defer></script><script src="solar.js" defer></script><script src="sky.js" defer></script>
 <script>
 "use strict";
 const $=i=>document.getElementById(i),el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;return e};
@@ -56,7 +58,7 @@ async function load(url,ms){const c=new AbortController(),t=setTimeout(()=>c.abo
 // ---------- 城市 ----------
 let city=CITIES.find(c=>c.n===get("city","台北"))||CITIES[0];
 for(const c of CITIES)$("city").append(new Option(c.n,c.n));$("city").value=city.n;
-$("city").onchange=()=>{city=CITIES.find(c=>c.n===$("city").value);put("city",city.n);W=null;me=null;weather();drawQuakes();drawStorms();shelters()};
+$("city").onchange=()=>{city=CITIES.find(c=>c.n===$("city").value);put("city",city.n);W=null;me=null;weather();drawQuakes();drawStorms();shelters();skyDraw()};
 
 // ---------- 天氣 ----------
 const ICONS=[["....#....",".#.....#.","...###...","#..###..#","...###...",".#.....#.","....#...."],[".....#.#.","......###","..ooo.###",".ooooo...","ooooooo..","ooooooo..","........."],[".........","...ooo...","..ooooo..",".ooooooo.","ooooooooo","ooooooooo","........."],[".........","ooooooo..",".........","..ooooooo",".........","ooooooo..","........."],["...ooo...",".ooooooo.","ooooooooo",".........",".#..#..#.","#..#..#..","........."],["...ooo...",".ooooooo.","ooooooooo",".........",".#...#...","...#...#.",".#...#..."],["...ooo...",".ooooooo.","ooooooooo","....##...","...##....","....##...","...#....."],["...###...","..##.....",".##......",".##......",".##......","..##...#.","...####.."]];
@@ -125,14 +127,14 @@ for(const s of["手機的緊急警報（細胞廣播）不用網路，只要還�
 $("url").value=get("pc","");const good=s=>{try{const u=new URL(s);return u.protocol==="https:"&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|[\w-]+\.local$)/.test(u.hostname)}catch(e){return false}};
 $("url").onchange=()=>{const s=$("url").value.trim();if(!s||good(s)){put("pc",s);$("pnote").textContent=s?"記住了，只存在這支手機裡。":""}else $("pnote").textContent="這不是家裡電腦的網址，應該像 https://192.168…"};
 $("pc").onclick=()=>{const s=get("pc","");if(!good(s)){$("pnote").textContent="先把電腦的網址貼到下面。";$("url").focus();return}location.href=s};
-$("about").append(el("p","","作者 LILWIZ 應用 CLAUDE 製作"),el("p","","天氣：Open-Meteo。地震：EMSC、USGS。日本海嘯：氣象廳（經 P2P地震情報）。颱風：GDACS。避難所：內政部消防署，"+"2027/1/1 下載。"),el("p","","歷史最低溫：中央氣象署（經 Raingel/historical_weather）、香港天文台、NOAA，2027/1/1 整理。"),el("p","","只會送出所選城市的座標，不會送出你的位置。"));
+$("about").append(el("p","","作者 LILWIZ 應用 CLAUDE 製作"),el("p","","天氣：Open-Meteo。地震：EMSC、USGS。日本海嘯：氣象廳（經 P2P地震情報）。颱風：GDACS。避難所：內政部消防署，2027/1/1 下載。"),el("p","","星空：用 NASA JPL 公布的軌道公式在手機上計算。太陽系數據和探測器位置：NASA JPL，2027/1/1 整理。介紹和照片：維基百科。"),el("p","","歷史最低溫：中央氣象署（經 Raingel/historical_weather）、香港天文台、NOAA，2027/1/1 整理。"),el("p","","只會送出所選城市的座標，和你點開的天體名稱，不會送出你的位置。"));
 
 // ---------- 分頁和更新 ----------
-const TABS=["天氣","地震","颱風","避難","電腦"];TABS.forEach((t,i)=>{const b=el("button","",t);b.onclick=()=>tab(i);$("nav").append(b)});
-function tab(i){TABS.forEach((t,k)=>{$("p"+k).hidden=k!==i;$("nav").children[k].classList.toggle("on",k===i)});document.querySelector("main").scrollTop=0;if(i===2)drawStorms();if(i===3)shelters()}
+const TABS=[["天氣",0],["星空",5],["地震",1],["颱風",2],["避難",3],["電腦",4]];for(const[t,i]of TABS){const b=el("button","",t);b.onclick=()=>tab(i);$("nav").append(b)}
+function tab(i){TABS.forEach((t,k)=>{$("p"+t[1]).hidden=t[1]!==i;$("nav").children[k].classList.toggle("on",t[1]===i)});document.querySelector("main").scrollTop=0;if(i===2)drawStorms();if(i===3)shelters();if(i===5)skyDraw()}
 function clock(){const d=local();$("clock").textContent=hm(d);$("date").textContent=`${d.getFullYear()}/${md(d)} 星期${"日一二三四五六"[d.getDay()]}`}
 let last={};const due=(k,ms,f)=>{if(Date.now()-(last[k]||0)>=ms){last[k]=Date.now();f()}};
-function beat(){if(document.hidden)return;clock();tick++;if(W)icon($("sky"),W.current.weather_code,W.current.is_day,tick);due("w",9e5,weather);due("q",6e4,quakes);due("t",6e4,tsunami);due("s",18e5,storms)}
+function beat(){if(document.hidden)return;clock();tick++;if(W)icon($("sky"),W.current.weather_code,W.current.is_day,tick);due("w",9e5,weather);due("q",6e4,quakes);due("t",6e4,tsunami);due("s",18e5,storms);if(!$("p5").hidden&&$("pop").hidden)due("sky",3e4,skyDraw)}
 addEventListener("online",()=>{last={};beat()});document.addEventListener("visibilitychange",beat);document.addEventListener("touchstart",()=>{},{passive:true});
 addEventListener("load",()=>{tab(0);beat();setInterval(beat,400);if("serviceWorker"in navigator&&isSecureContext&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{})});
 </script>
