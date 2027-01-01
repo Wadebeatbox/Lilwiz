@@ -25,7 +25,7 @@ const brightSide=()=>{const d=sun.ra-moon.ra;return Math.atan2(cos(sun.dec)*sin(
 
 // ---------- 城市時間：wall 是把當地時間當成 UTC 的毫秒 ----------
 const fmts={};
-function zoneOff(ms){const z=ZONES[city.n],f=fmts[z]||(fmts[z]=new Intl.DateTimeFormat("en-US",{timeZone:z,hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric"})),p={};for(const x of f.formatToParts(new Date(ms)))p[x.type]=+x.value;return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-Math.floor(ms/1000)*1000}
+function zoneOff(ms){const z=city.z||ZONES[city.n]||"UTC",f=fmts[z]||(fmts[z]=new Intl.DateTimeFormat("en-US",{timeZone:z,hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric"})),p={};for(const x of f.formatToParts(new Date(ms)))p[x.type]=+x.value;return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-Math.floor(ms/1000)*1000}
 const wall=ms=>ms+zoneOff(ms),toUtc=w=>{const u=w-zoneOff(w);return w-zoneOff(u)},whm=ms=>ms==null?"--:--":new Date(wall(ms)+3e4).toISOString().slice(11,16),wmd=ms=>{const d=new Date(wall(ms));return d.getUTCMonth()+1+"/"+d.getUTCDate()},midnight=ms=>Math.floor(wall(ms)/DAY)*DAY;
 
 // ---------- 畫面 ----------
