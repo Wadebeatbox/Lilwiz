@@ -1,10 +1,10 @@
 // 用手機裡的金鑰直接問 Claude。金鑰由使用者自己貼，只存在這支手機的瀏覽器，只會送到 api.anthropic.com
 "use strict";
 const aiKey=()=>{const k=get("aikey","");return typeof k==="string"?k:""};
-// 回傳 AI 照 keys 寫好的幾段字；失敗就丟出可以直接顯示的中文說明
+// 回傳 AI 照 keys 寫好的幾段字（有圖片時給 content，要清單時給 schema）；失敗就丟出可以直接顯示的中文說明
 async function claude(o,keys,ms){
  const cut=new AbortController(),t=setTimeout(()=>cut.abort(),ms),props={};for(const k of keys)props[k]={type:"string"};let r,j=null;
- const fast=o.model.includes("haiku"),body={model:o.model,max_tokens:o.max,system:o.system,messages:[{role:"user",content:o.text}],output_config:{effort:o.effort,format:{type:"json_schema",schema:{type:"object",properties:props,required:keys,additionalProperties:false}}}},head={"content-type":"application/json","x-api-key":aiKey(),"anthropic-version":"2026-10-21","anthropic-dangerous-direct-browser-access":"true"};
+ const fast=o.model.includes("haiku"),body={model:o.model,max_tokens:o.max,system:o.system,messages:[{role:"user",content:o.content||o.text}],output_config:{effort:o.effort,format:{type:"json_schema",schema:o.schema||{type:"object",properties:props,required:keys,additionalProperties:false}}}},head={"content-type":"application/json","x-api-key":aiKey(),"anthropic-version":"2026-10-21","anthropic-dangerous-direct-browser-access":"true"};
  if(fast)body.thinking={type:"disabled"};else{body.fallbacks="default";head["anthropic-beta"]="server-side-fallback-2026-07-01"}
  try{r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal:cut.signal,credentials:"omit",cache:"no-store",headers:head,body:JSON.stringify(body)});j=await r.json()}
  catch(e){throw Error(cut.signal.aborted?"等太久沒有回應，請再試一次":r?"AI 的回答讀不出來，請再試一次":"連不上 Claude，檢查網路後再試一次")}finally{clearTimeout(t)}

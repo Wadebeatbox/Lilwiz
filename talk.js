@@ -5,7 +5,7 @@ let from="zh",to="en",log=[];{const s=get("talk",null);if(s&&LG[s.f]&&LG[s.t]&&s
 function langs(){const b=$("langs"),row=(name,now,set)=>{b.append(el("span","small",name));for(const k in LG){const x=el("button",k===now?"on":"",LG[k].n);x.setAttribute("aria-pressed",k===now);x.onclick=()=>change(()=>set(k));b.append(x)}};b.replaceChildren();
  row("聽",from,k=>{if(k===to)to=from;from=k});const s=el("button","","⇅");s.id="swap";s.setAttribute("aria-label","聽和翻對調");s.onclick=()=>change(()=>{[from,to]=[to,from]});b.append(s);row("翻成",to,k=>{if(k===from)from=to;to=k});
  $("hold").textContent=busy?"正在聽…":"按一下說"+LG[from].n;$("hold").classList.toggle("hot",busy)}
-const VER="24";
+const VER="25";
 function change(f){if(busy)return;f();put("talk",{f:from,t:to});langs()}
 const tell=(s,bad)=>{$("live").textContent=s;$("live").className=bad?"bad":"small"};
 
