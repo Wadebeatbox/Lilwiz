@@ -1,5 +1,5 @@
 // 沒有網路時也能打開：平常用網路上最新的，4 秒內連不上就用手機裡存的
-const NAME="lilwiz-23",FILES=["./","index.html","lang.js","skins.js","skin.js","atlas.js","cities.js","places.js","towns.js","extra.js","pomo.js","claude.js","scan.js","note.js","talk.html","talk.js","talk.webmanifest","talk.png","aed.js","coast.js","shelters.js","stars.js","solar.js","sky.js","history.js","care.js","edges.js","edgesjp.js","temps.js","maps.js","wx.js","past.bin","storms.bin","icons.js","cubic11.woff2","manifest.webmanifest","icon.png"];
+const NAME="lilwiz-24",FILES=["./","index.html","lang.js","skins.js","skin.js","atlas.js","cities.js","places.js","towns.js","extra.js","pomo.js","claude.js","scan.js","note.js","talk.html","talk.js","talk.webmanifest","talk.png","aed.js","coast.js","shelters.js","stars.js","solar.js","sky.js","history.js","care.js","edges.js","edgesjp.js","temps.js","maps.js","wx.js","past.bin","storms.bin","icons.js","cubic11.woff2","manifest.webmanifest","icon.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(NAME).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(k=>k.startsWith("lilwiz-")&&k!==NAME).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",e=>{
