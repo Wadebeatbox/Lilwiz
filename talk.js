@@ -5,7 +5,7 @@ let from="zh",to="en",log=[];{const s=get("talk",null);if(s&&LG[s.f]&&LG[s.t]&&s
 function langs(){const b=$("langs"),row=(name,now,set)=>{b.append(el("span","small",name));for(const k in LG){const x=el("button",k===now?"on":"",LG[k].n);x.setAttribute("aria-pressed",k===now);x.onclick=()=>change(()=>set(k));b.append(x)}};b.replaceChildren();
  row("聽",from,k=>{if(k===to)to=from;from=k});const s=el("button","","⇅");s.id="swap";s.setAttribute("aria-label","聽和翻對調");s.onclick=()=>change(()=>{[from,to]=[to,from]});b.append(s);row("翻成",to,k=>{if(k===from)from=to;to=k});
  $("hold").textContent=busy?"正在聽…":"按一下說"+LG[from].n;$("hold").classList.toggle("hot",busy)}
-const VER="22";
+const VER="23";
 function change(f){if(busy)return;f();put("talk",{f:from,t:to});langs()}
 const tell=(s,bad)=>{$("live").textContent=s;$("live").className=bad?"bad":"small"};
 
@@ -28,6 +28,8 @@ function draw(s){const b=s.box;b.replaceChildren(el("span","small",s.text),s.err
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition,alone=navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
 const NOMIC="這裡不能用語音辨識。"+(alone?"請改用 Safari 打開這個網頁。":"請用 iPhone 的 Safari 打開，並到 iPhone 的設定 → 一般 → 鍵盤，把「啟用聽寫」打開。")+"也可以點下面的輸入框，用鍵盤上的麥克風說。";
+// 試用：網址加 ?quiet 時提示照唸，但音量小到聽不見。平常的網址不變
+const QUIET=/[?&]quiet\b/.test(location.search);
 const CUE={zh:"請開始說話",en:"Please speak now",ja:"お話しください"};
 let busy=false,rec=null,old=null,cue=null,now="",fail="",heard="",turn=0,timer=0;
 const wait=(f,ms)=>{clearTimeout(timer);timer=setTimeout(f,ms)};
@@ -37,11 +39,11 @@ function press(){if(!aiKey()){keys(()=>{});return}if(!Rec){tell(NOMIC,true);retu
  // 上一次一直沒有自己結束的，這時才關掉
  if(old){try{old.abort()}catch(e){}old=null}
  if(IOS&&window.speechSynthesis)speak(listen);else listen()}
-function speak(next){const mine=turn;let done=false;const go=()=>{if(done||mine!==turn)return;done=true;clearTimeout(timer);next()};tell("等提示說完再開始講…");
- cue=new SpeechSynthesisUtterance(CUE[from]);cue.lang=LG[from].code;cue.onend=()=>{heard+="T";go()};cue.onerror=()=>{heard+="t";go()};
+function speak(next){const mine=turn;let done=false;const go=()=>{if(done||mine!==turn)return;done=true;clearTimeout(timer);next()};tell(QUIET?"準備中，先不要說…":"等提示說完再開始講…");
+ cue=new SpeechSynthesisUtterance(CUE[from]);cue.lang=LG[from].code;if(QUIET)cue.volume=.01;cue.onend=()=>{heard+="T";go()};cue.onerror=()=>{heard+="t";go()};
  wait(go,5000);try{speechSynthesis.speak(cue)}catch(e){heard+="t";go()}}
 function listen(){const r=rec=new Rec();r.lang=LG[from].code;r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
- r.onstart=()=>{if(rec!==r)return;heard+="S";tell("請說"+LG[from].n+"，說完停一下就會翻譯")};
+ r.onstart=()=>{if(rec!==r)return;heard+="S";tell(QUIET?"請說話":"請說"+LG[from].n+"，說完停一下就會翻譯")};
  r.onaudiostart=()=>{if(rec===r)heard+="A"};r.onspeechstart=()=>{if(rec===r)heard+="P"};
  r.onresult=e=>{if(rec!==r)return;if(!heard.includes("R"))heard+="R";let s="";for(const x of e.results)s+=x[0].transcript;now=s;tell(now);wait(()=>finish(r,true),5000)};
  r.onerror=e=>{if(rec===r)fail=e.error};
@@ -49,7 +51,7 @@ function listen(){const r=rec=new Rec();r.lang=LG[from].code;r.interimResults=tr
  // 一直沒有字也沒有結束：不再等
  wait(()=>finish(r,true),15000);
  try{r.start()}catch(e){fail="busy";finish(r)}}
-function finish(r,late){if(rec!==r)return;clearTimeout(timer);rec=null;busy=false;if(late)old=r;langs();const s=now.trim(),code="（代碼 "+(fail||(late?"late":"none"))+"-"+(heard||"0")+"-"+VER+"）";now="";
+function finish(r,late){if(rec!==r)return;clearTimeout(timer);rec=null;busy=false;if(late)old=r;langs();const s=now.trim(),code="（代碼 "+(fail||(late?"late":"none"))+"-"+(heard||"0")+"-"+VER+(QUIET?"q":"")+"）";now="";
  if(s){tell("");add(s);return}
  if(fail==="not-allowed")tell("沒有麥克風或語音辨識的權限。在 Safari 網址列左邊的選單 → 網站設定，把麥克風改成允許。"+(alone?"從主畫面打開的話，請改用 Safari 打開。":"")+code,true);
  else if(fail==="service-not-allowed"||fail==="language-not-supported")tell(NOMIC+code,true);
