@@ -4,7 +4,12 @@
 function cwaFile(path,name){return new Promise((ok,no)=>{const f=document.createElement("iframe");f.hidden=true;f.setAttribute("sandbox","allow-scripts");f.referrerPolicy="no-referrer";const end=(g,v)=>{clearTimeout(t);removeEventListener("message",on);f.remove();g(v)},on=e=>{if(e.source!==f.contentWindow)return;try{const d=JSON.parse(e.data);d?end(ok,d):end(no,Error("empty"))}catch(x){end(no,x)}},t=setTimeout(()=>end(no,Error("slow")),15000);addEventListener("message",on);
  f.srcdoc='<!DOCTYPE html><meta charset="utf-8"><script src="https://www.cwa.gov.tw/Data/js/'+path+'?'+Math.floor(Date.now()/3e5)+'"><\/script><script>parent.postMessage(JSON.stringify(typeof '+name+'==="object"?'+name+':null),"*")<\/script>';document.body.append(f)})}
 const taiwan=c=>c.a>21&&c.a<27&&c.o>118&&c.o<123;
-const nearTown=c=>{let b=null,f=1e9;for(const t of window.TOWNS||[]){const d=km(c.a,c.o,t[3],t[4]);if(d<f){f=d;b=t}}return b};
+// 在哪個鄉鎮市區：先看界線，不在裡面的（離島、海邊）找最近的
+const nearTown=c=>{const l=window.TOWNS||[],q=mapTown(c.o,c.a),h=q&&l.find(t=>t[0]===q[4]);if(h)return h;let b=null,f=1e9;for(const t of l){const d=km(c.a,c.o,t[3],t[4]);if(d<f){f=d;b=t}}return b};
+// 名字裡沒有寫到區的，補上是哪一區（台北 → 信義區）
+function townTag(c){if(TEMPS.area(c)!=="tw")return"";const t=nearTown(c);return!t||c.n.includes(t[2].length>2?t[2].replace(/[鄉鎮市區]$/,""):t[2])?"":t[2]}
+// 現在幾度：有實測用實測，沒有就用預報推算的
+const nowTemp=(c,d)=>TEMPS.real(c)??d.current.temperature_2m;
 
 // ---------- 現在的實測 ----------
 let OBS=null,obsFor="";
@@ -13,7 +18,7 @@ async function observe(){const c=city,t=taiwan(c)&&nearTown(c);if(!t){OBS=null;o
 // ---------- 累積雨量圖 ----------
 async function openRain(){const x=el("button","","關閉"),note=el("p","small","讀取中…"),im=el("img"),r=el("div","three"),a=el("button","","＜ 前一張"),z=el("button","","後一張 ＞");x.onclick=shut;im.alt="累積雨量圖";im.style.cssText="width:100%;display:block";im.hidden=true;r.append(a,x,z);a.disabled=z.disabled=true;$("box").replaceChildren(el("p","big","今天累積雨量（氣象署）"),note,im,r);$("pop").hidden=false;$("box").scrollTop=0;
  try{const d=await cwaFile("rainfall/RainfallImg_Day.js","RainDay"),l=Object.values(d.Tab0.Day0).filter(v=>/^[\w.-]+$/.test(v.img));let i=0;if(!l.length)throw 0;im.onload=()=>{im.hidden=false;note.textContent="從半夜 0 點到 "+l[i].text+" 下了多少"};im.onerror=()=>{im.hidden=true;note.textContent=l[i].text+" 的圖讀不到"};const go=k=>{i=k;a.disabled=i>=l.length-1;z.disabled=i<1;note.textContent="讀取中…";im.src="https://www.cwa.gov.tw/Data/rainfall/"+l[i].img+".jpg"};a.onclick=()=>go(i+1);z.onclick=()=>go(i-1);go(0)}catch(e){note.textContent="讀不到氣象署的雨量圖，等一下再試"}}
-{const b=el("button","","今天累積雨量圖");b.onclick=openRain;b.id="rainkey";b.hidden=!taiwan(city);$("tiles").previousElementSibling.before(b);$("city").addEventListener("change",()=>{b.hidden=!taiwan(city);last.obs=0;OBS=null})}
+{const b=el("button","","今天累積雨量圖");b.onclick=openRain;b.id="rainkey";b.hidden=!taiwan(city);$("amap").previousElementSibling.before(b);$("city").addEventListener("change",()=>{b.hidden=!taiwan(city);last.obs=0;OBS=null})}
 
 // ---------- 最近的 AED ----------
 let aedWait=null;

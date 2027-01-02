@@ -3,7 +3,7 @@
 // 電腦版 Note.cs 有同一份說明，改的時候兩邊一起改
 const SKYP=`You explain the weather to an ordinary person who knows no meteorology. The user message holds data for one place: current values, a table every 3 hours from 12 hours ago to 36 hours ahead, daily forecasts, sea-level pressure and temperature 600 km away in four directions, and sometimes nearby station readings, official warnings and active storms.
 
-Write four fields in Traditional Chinese as written in Taiwan, with Taiwan vocabulary:
+Write four fields in ${["Traditional Chinese as written in Taiwan, with Taiwan vocabulary","English","Japanese"][LANG]}:
 - why: why the weather is the way it is right now. Name the causes the data supports, such as wind direction and where that air comes from, the pressure difference between directions, temperature and wind at 850 hPa (about 1.5 km up), humidity at 700 hPa (about 3 km up), cloud, sunshine, terrain and the sea near this place.
 - next: what changes over the next day and a half, and at about what time, and why.
 - tips: what that means for today and tomorrow: clothing, umbrella, laundry, going out, sun.
@@ -14,6 +14,7 @@ Rules:
 - Mention an official warning only if it is listed, and never contradict it.
 - Write the way you would explain it to a friend: everyday words, 2 to 4 short sentences per field, and explain any weather term you need. Use rounded numbers, and only the few that matter.
 - Plain text only, with no markdown, headings, lists or emoji.`;
+const rawP=s=>{const e=el("p");e.dataset.raw="1";e.textContent=s;return e};
 const NKEYS=["why","next","tips","fact"];
 // 自己加的地區不送名字，只說在哪個城市附近
 function notePlace(c){if(!c.own)return c.n;let b=CITIES[0],f=1e9;for(const x of CITIES){const d=km(x.a,x.o,c.a,c.o);if(d<f){f=d;b=x}}return f<40?b.n+"附近":"離"+b.n+"約 "+Math.round(f/50)*50+" 公里的地方"}
@@ -27,17 +28,18 @@ async function noteFacts(c){
  s+=`\nDaily:\ndate,${days}\n`+y.time.map((t,i)=>t+","+days.map(k=>F(y[k]&&y[k][i])).join(",")).join("\n")+"\n";
  if(Array.isArray(round)&&round.length===4)s+="\n600 km away right now: "+round.map((r,i)=>["north","east","south","west"][i]+" "+F(r.current.pressure_msl)+" hPa "+F(r.current.temperature_2m)+" °C").join("; ")+"\n";
  if(OBS&&obsFor===c.n&&c===city)s+=`\nNearby station reading (Central Weather Administration): ${OBS.t}°C${OBS.h!=null?", humidity "+OBS.h+"%":""}${OBS.r!=null?", rain today "+OBS.r+" mm":""}\n`;
+ {const r=TEMPS.area(c)==="jp"?TEMPS.real(c):null;if(r!=null)s+=`\nNearest station reading (Japan Meteorological Agency): ${r}°C\n`}
  if(c===city&&!me&&inTw()){const w=[...new Set(live().filter(about).map(w=>w.n))].slice(0,6);if(w.length)s+="\nOfficial warnings in effect: "+w.join("；")+"\n"}
  const st=S.filter(x=>x.now&&km(c.a,c.o,x.a,x.o)<3000).map(x=>x.n+", "+Math.round(km(c.a,c.o,x.a,x.o)/50)*50+" km "+way(c.a,c.o,x.a,x.o));if(st.length)s+="\nActive tropical storms within 3000 km: "+st.join("; ")+"\n";
  return s}
 
 let nBusy="",nErr="";
-const noteKey=c=>c.n+"|"+c.a+","+c.o,noteHave=()=>{const n=get("note",null);return n&&n.k===noteKey(city)&&Date.now()-n.t<18e5?n:null};
+const noteKey=c=>c.n+"|"+c.a+","+c.o+(LANG?"|"+LANG:""),noteHave=()=>{const n=get("note",null);return n&&n.k===noteKey(city)&&Date.now()-n.t<18e5?n:null};
 function noteSave(c,d,by){const n={k:noteKey(c),n:c.n,t:Date.now(),by};for(const k of NKEYS)n[k]=String(d[k]||"").slice(0,4000);put("note",n);return n}
 const noteOpen=()=>!$("pop").hidden&&$("box").dataset.note==="1";
-function notePop(...l){const x=el("button","","關閉");x.onclick=shut;$("box").replaceChildren(el("p","big","AI 註解"),...l,x);$("box").dataset.note="1";$("pop").hidden=false;$("box").scrollTop=0}
-new MutationObserver(()=>{const f=$("box").firstElementChild;if(!f||f.textContent!=="AI 註解")delete $("box").dataset.note}).observe($("box"),{childList:true});
-function noteShow(n){const t=new Date(n.t),l=[el("p","small",n.n+"　"+md(t)+" "+hm(t)+" 寫的（"+(n.by==="pc"?"電腦":"手機")+"）")];["現在為什麼這樣","接下來會怎樣","生活提醒","氣象小知識"].forEach((s,i)=>{const d=el("div");d.append(el("p","warm",s),el("p","",n[NKEYS[i]]));l.push(d)});
+function notePop(...l){const x=el("button","","關閉");x.onclick=shut;const h=el("p","big","AI 註解");h.dataset.ai="1";$("box").replaceChildren(h,...l,x);$("box").dataset.note="1";$("pop").hidden=false;$("box").scrollTop=0}
+new MutationObserver(()=>{const f=$("box").firstElementChild;if(!f||!f.dataset.ai)delete $("box").dataset.note}).observe($("box"),{childList:true});
+function noteShow(n){const t=new Date(n.t),l=[el("p","small",n.n+"　"+md(t)+" "+hm(t)+" 寫的（"+(n.by==="pc"?"電腦":"手機")+"）")];["現在為什麼這樣","接下來會怎樣","生活提醒","氣象小知識"].forEach((s,i)=>{const d=el("div");d.append(el("p","warm",s),rawP(n[NKEYS[i]]));l.push(d)});
  const a=el("button","","重寫一次");a.onclick=()=>noteAsk();notePop(...l,el("p","small","這是 AI（Claude Sonnet 5.6）看預報數字推論的，可能有錯，不是官方預報。警報和災害以氣象署公告為準。資料：Open-Meteo，台灣另外加氣象署的實測和特報。"),a)}
 // 手機沒辦法自己判斷在不在家，所以讓人選
 function noteAsk(say){nErr="";const a=el("button","","在家：請電腦寫"),b=el("button","","在外面：用手機的金鑰寫"),k=el("button","",aiKey()?"換掉或刪除手機的金鑰":"貼上手機的金鑰");a.onclick=notePc;b.onclick=noteSelf;k.onclick=noteKeys;
@@ -48,7 +50,7 @@ async function noteSelf(){if(nBusy)return noteWait();if(!aiKey()){notePop(...key
  try{let f;try{f=await noteFacts(c)}catch(e){throw Error("連不上天氣資料，沒有送給 AI。等一下再按一次")}n=noteSave(c,await claude({model:"claude-sonnet-5-6",max:16000,effort:"medium",system:SKYP,text:f},NKEYS,12e4),"phone")}catch(e){nErr=e.message}
  nBusy="";if(noteOpen())n?noteShow(n):noteAsk(nErr)}
 async function notePc(){if(nBusy)return noteWait();const u=get("pc","");if(!good(u)){noteAsk("還沒貼電腦的網址。到下面的「電腦」分頁貼一次，之後就會記住。");return}const c=city;nBusy="整理天氣資料中…";noteWait();
- try{const f=await noteFacts(c);nBusy="";put("noteat",{k:noteKey(c),t:Date.now()});location.href=u.replace(/[?#].*$/,"").replace(/\/+(n\/?)?$/,"")+"/n#w="+pack64({h:location.origin+location.pathname.replace(/index\.html$/,""),f})}catch(e){nBusy="";noteAsk("連不上天氣資料，沒有送給電腦。等一下再按一次")}}
+ try{const f=await noteFacts(c);nBusy="";put("noteat",{k:noteKey(c),t:Date.now()});location.href=u.replace(/[?#].*$/,"").replace(/\/+(n\/?)?$/,"")+"/n#w="+pack64({h:location.origin+location.pathname.replace(/index\.html$/,""),f,g:LANG})}catch(e){nBusy="";noteAsk("連不上天氣資料，沒有送給電腦。等一下再按一次")}}
 const noteTap=()=>{if(nBusy)return noteWait();const n=noteHave();n?noteShow(n):noteAsk(nErr)};
 {const b=el("button","","AI 註解：為什麼是這種天氣");b.id="note";b.onclick=noteTap;$("walert").after(b)}
 // 從電腦回來
